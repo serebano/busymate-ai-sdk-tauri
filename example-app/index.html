@@ -39,6 +39,16 @@
           <label class="check"><input name="microphone" type="checkbox" /> Enable the tap-triggered OS permission adapter</label>
         </fieldset>
 
+        <fieldset>
+          <legend>Follow-ups and openers (unread 1.0.0, openers 1.0.0)</legend>
+          <label>Screen <span class="hint">the screen key sent to the server; Console openers match it</span>
+            <input id="screen" value="Home" /></label>
+          <div class="actions">
+            <button type="button" id="screen-go">setScreen()</button>
+            <button type="button" id="refresh-unread">refreshUnread()</button>
+          </div>
+        </fieldset>
+
         <p class="error" id="error" role="alert"></p>
         <div class="actions">
           <button type="submit">Apply and open chat</button>

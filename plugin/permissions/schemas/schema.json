@@ -331,6 +331,42 @@
           "markdownDescription": "Denies the close_chat command without any pre-configured scope."
         },
         {
+          "description": "Enables the configure command without any pre-configured scope.",
+          "type": "string",
+          "const": "allow-configure",
+          "markdownDescription": "Enables the configure command without any pre-configured scope."
+        },
+        {
+          "description": "Denies the configure command without any pre-configured scope.",
+          "type": "string",
+          "const": "deny-configure",
+          "markdownDescription": "Denies the configure command without any pre-configured scope."
+        },
+        {
+          "description": "Enables the dismiss_opener command without any pre-configured scope.",
+          "type": "string",
+          "const": "allow-dismiss-opener",
+          "markdownDescription": "Enables the dismiss_opener command without any pre-configured scope."
+        },
+        {
+          "description": "Denies the dismiss_opener command without any pre-configured scope.",
+          "type": "string",
+          "const": "deny-dismiss-opener",
+          "markdownDescription": "Denies the dismiss_opener command without any pre-configured scope."
+        },
+        {
+          "description": "Enables the events command without any pre-configured scope.",
+          "type": "string",
+          "const": "allow-events",
+          "markdownDescription": "Enables the events command without any pre-configured scope."
+        },
+        {
+          "description": "Denies the events command without any pre-configured scope.",
+          "type": "string",
+          "const": "deny-events",
+          "markdownDescription": "Denies the events command without any pre-configured scope."
+        },
+        {
           "description": "Enables the microphone command without any pre-configured scope.",
           "type": "string",
           "const": "allow-microphone",
@@ -355,10 +391,94 @@
           "markdownDescription": "Denies the open_chat command without any pre-configured scope."
         },
         {
-          "description": "What your app's OWN local frontend needs to open, close and refresh the hosted chat.\nIt deliberately excludes `allow-bridge` and `allow-microphone`: those two are granted only\nat runtime, to the chat window and its exact allowed https origins, when the chat opens.\n\n#### This default permission set includes:\n\n- `allow-open-chat`\n- `allow-close-chat`\n- `allow-account-changed`",
+          "description": "Enables the open_conversation command without any pre-configured scope.",
+          "type": "string",
+          "const": "allow-open-conversation",
+          "markdownDescription": "Enables the open_conversation command without any pre-configured scope."
+        },
+        {
+          "description": "Denies the open_conversation command without any pre-configured scope.",
+          "type": "string",
+          "const": "deny-open-conversation",
+          "markdownDescription": "Denies the open_conversation command without any pre-configured scope."
+        },
+        {
+          "description": "Enables the opener command without any pre-configured scope.",
+          "type": "string",
+          "const": "allow-opener",
+          "markdownDescription": "Enables the opener command without any pre-configured scope."
+        },
+        {
+          "description": "Denies the opener command without any pre-configured scope.",
+          "type": "string",
+          "const": "deny-opener",
+          "markdownDescription": "Denies the opener command without any pre-configured scope."
+        },
+        {
+          "description": "Enables the refresh_unread command without any pre-configured scope.",
+          "type": "string",
+          "const": "allow-refresh-unread",
+          "markdownDescription": "Enables the refresh_unread command without any pre-configured scope."
+        },
+        {
+          "description": "Denies the refresh_unread command without any pre-configured scope.",
+          "type": "string",
+          "const": "deny-refresh-unread",
+          "markdownDescription": "Denies the refresh_unread command without any pre-configured scope."
+        },
+        {
+          "description": "Enables the reset command without any pre-configured scope.",
+          "type": "string",
+          "const": "allow-reset",
+          "markdownDescription": "Enables the reset command without any pre-configured scope."
+        },
+        {
+          "description": "Denies the reset command without any pre-configured scope.",
+          "type": "string",
+          "const": "deny-reset",
+          "markdownDescription": "Denies the reset command without any pre-configured scope."
+        },
+        {
+          "description": "Enables the set_screen command without any pre-configured scope.",
+          "type": "string",
+          "const": "allow-set-screen",
+          "markdownDescription": "Enables the set_screen command without any pre-configured scope."
+        },
+        {
+          "description": "Denies the set_screen command without any pre-configured scope.",
+          "type": "string",
+          "const": "deny-set-screen",
+          "markdownDescription": "Denies the set_screen command without any pre-configured scope."
+        },
+        {
+          "description": "Enables the tap_opener command without any pre-configured scope.",
+          "type": "string",
+          "const": "allow-tap-opener",
+          "markdownDescription": "Enables the tap_opener command without any pre-configured scope."
+        },
+        {
+          "description": "Denies the tap_opener command without any pre-configured scope.",
+          "type": "string",
+          "const": "deny-tap-opener",
+          "markdownDescription": "Denies the tap_opener command without any pre-configured scope."
+        },
+        {
+          "description": "Enables the unread command without any pre-configured scope.",
+          "type": "string",
+          "const": "allow-unread",
+          "markdownDescription": "Enables the unread command without any pre-configured scope."
+        },
+        {
+          "description": "Denies the unread command without any pre-configured scope.",
+          "type": "string",
+          "const": "deny-unread",
+          "markdownDescription": "Denies the unread command without any pre-configured scope."
+        },
+        {
+          "description": "What your app's OWN local frontend needs to open, close and refresh the hosted chat.\nIt also covers the follow-ups and openers calls (unread count, set_screen, tap/dismiss opener).\nIt deliberately excludes `allow-bridge`, `allow-events` and `allow-microphone`: those two are granted only\nat runtime, to the chat window and its exact allowed https origins, when the chat opens.\n\n#### This default permission set includes:\n\n- `allow-open-chat`\n- `allow-close-chat`\n- `allow-account-changed`\n- `allow-unread`\n- `allow-refresh-unread`\n- `allow-open-conversation`\n- `allow-configure`\n- `allow-set-screen`\n- `allow-opener`\n- `allow-tap-opener`\n- `allow-dismiss-opener`\n- `allow-reset`",
           "type": "string",
           "const": "default",
-          "markdownDescription": "What your app's OWN local frontend needs to open, close and refresh the hosted chat.\nIt deliberately excludes `allow-bridge` and `allow-microphone`: those two are granted only\nat runtime, to the chat window and its exact allowed https origins, when the chat opens.\n\n#### This default permission set includes:\n\n- `allow-open-chat`\n- `allow-close-chat`\n- `allow-account-changed`"
+          "markdownDescription": "What your app's OWN local frontend needs to open, close and refresh the hosted chat.\nIt also covers the follow-ups and openers calls (unread count, set_screen, tap/dismiss opener).\nIt deliberately excludes `allow-bridge`, `allow-events` and `allow-microphone`: those two are granted only\nat runtime, to the chat window and its exact allowed https origins, when the chat opens.\n\n#### This default permission set includes:\n\n- `allow-open-chat`\n- `allow-close-chat`\n- `allow-account-changed`\n- `allow-unread`\n- `allow-refresh-unread`\n- `allow-open-conversation`\n- `allow-configure`\n- `allow-set-screen`\n- `allow-opener`\n- `allow-tap-opener`\n- `allow-dismiss-opener`\n- `allow-reset`"
         }
       ]
     }

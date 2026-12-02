@@ -40,8 +40,8 @@ jobs:
         run: rustc -V && cargo -V && node -v && npm -v
       - name: Verify release manifest and pinned sources
         run: python3 scripts/verify-release.py || python scripts/verify-release.py
-      - name: Test the injected chat glue (identity and microphone ports)
-        run: node --test plugin/js-test/chat-init.test.mjs
+      - name: Test the injected glue and the launcher (identity, microphone, follow-ups)
+        run: node --test plugin/js-test/*.test.mjs
       - name: Clippy (plugin)
         run: cargo clippy -p tauri-plugin-busymate-ai --all-targets -- -D warnings
       - name: Unit tests (bridge envelopes, origins, microphone requests)
@@ -62,13 +62,13 @@ jobs:
         run: |
           cargo package -p tauri-plugin-busymate-ai --no-verify --allow-dirty
           mkdir -p out
-          cp target/package/tauri-plugin-busymate-ai-1.0.4.crate out/
+          cp target/package/tauri-plugin-busymate-ai-1.1.0.crate out/
           (cd plugin/guest-js && npm pack --pack-destination ../../out)
           ls -l out
       - uses: actions/upload-artifact@v4
         if: runner.os == 'Linux'
         with:
-          name: busymate-ai-sdk-tauri-1.0.4
+          name: busymate-ai-sdk-tauri-1.1.0
           path: out/*
       - uses: actions/upload-artifact@v4
         if: always()

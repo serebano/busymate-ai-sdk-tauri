@@ -1,5 +1,17 @@
 # Changelog
 
+## 1.1.0
+
+Follow-ups and Openers (serebano/busymate-ai-src#7676). New files `plugin/src/unread.rs`, `openers.rs`, `features.rs`, `http.rs`, `events-init.js` and `plugin/guest-js/launcher.js`; `lib.rs`, `commands.rs`, `build.rs`, the JS bindings and the permission set change. The frozen identity wire v2 (build 2.0.0), `bridge.rs`, `chat-init.js` and the microphone adapter 1.0.0 are byte-for-byte unchanged. Version 1.0.4 stays immutable.
+
+- **Follow-ups channel (unread 1.0.0).** The plugin injects `window.BusymateEvents` (a separate init script, chat origins only). The chat posts `support.chat.v1.unread {n,t,at}` and `support.chat.v1.identity {v}`; the plugin command `events` checks sender, origin and schema; the app sends `support.chat.v1.open` back. The visitor token is kept in the OS secret store (Keychain, Credential Manager/DPAPI, Linux kernel keyring), never logged. `refresh_unread()` calls `POST /api/chat/unread` and runs on start, on window focus and after the chat closes, so the badge works with the chat closed. On by default; `Builder::unread(false)` opts out.
+- **Openers (openers 1.0.0).** `set_screen("Plans")` asks `GET /api/openers/v1?...&s=tauri`, honours caps (1 per launch, 3 per 7 days, 7 quiet days; server caps win), the `delay` trigger, the control group (`held`) and "a waiting follow-up wins", posts `shown`/`tapped`/`dismissed` events and opens the chat seeded with `opener=<id>.<render>[&reply=<i>]`. **On by default**; `Builder::openers(false)` opts out (no request, timer or state).
+- **API.** Rust: `Builder::{chat, unread, openers, openers_limits, token_store, on_unread, on_opener}`, `BusymateAi::{configure, unread, refresh_unread, open_conversation, set_screen, opener, tap_opener, dismiss_opener, reset}`. JS: `configure`, `unread`, `onUnread`, `refreshUnread`, `openConversation`, `setScreen`, `opener`, `onOpener`, `tapOpener`, `dismissOpener`, `reset`, events `busymate-ai://unread` and `busymate-ai://opener`.
+- **Built-in launcher** `mountLauncher()` for your local frontend: button with count badge, follow-up bubble, opener bubbles with quick replies; Shadow DOM, light/dark, keyboard and live-region accessible, text-only rendering.
+- **Permissions.** The default set gains the local calls (`allow-unread`, `allow-set-screen`, ...). `allow-events` is granted at runtime to the chat window's exact origins, like `allow-bridge` and `allow-microphone`.
+- 57 Rust tests (schema, token, requests, caps, seeding, the full engine with a fake transport and token store) and 17 JS tests (injected glue, launcher). Docs: `docs/unread.md`, `docs/openers.md`. Example app: launcher, screen field, `refreshUnread()`.
+- Linux note: the kernel keyring does not survive a reboot; pass `Builder::token_store(..)` for libsecret.
+
 ## 1.0.4
 
 The default hosted chat address is now `https://busymate.ai/chat/w/<assistant>` (default guest chat `https://busymate.ai/chat/w/busyproxy?channel=desktop_sdk&locale=en`), the single chat path across busymate.ai. Existing `/support/<assistant>` addresses keep working: Busymate redirects them permanently and the SDK only checks the origin, so a stored URL needs no migration. The identity wire v2 (build 2.0.0) and the microphone adapter 1.0.0 are unchanged (serebano/busymate-ai-src#6080). Distribution 1.0.3 is skipped on this platform so every Busymate SDK shares one 1.0.4 release.

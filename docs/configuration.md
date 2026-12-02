@@ -10,6 +10,12 @@
 | `on_close(f)` | Optional host dismissal `(app, label)`; the fallback for an unhandled `close`. |
 | `open_url(f)` | Optional `(app, url, mode) -> bool` for https opens (`external`/`auth`). Default: the system browser. |
 | `on_event(f)` | Optional observer of `ChatEvent`s in Rust. |
+| `chat(ChatOptions)` | The chat your app opens, so the badge and openers work before the first `open_chat`. |
+| `unread(bool)` | Follow-ups channel, badge count and refresh. Default `true`; see [unread.md](unread.md). |
+| `openers(bool)` | Openers. Default `true`; `false` = no request, no timer, no state. See [openers.md](openers.md). |
+| `openers_limits(OpenerLimits)` | Caps used when the server sends none (1 per launch, 3 per 7 days, 7 quiet days). |
+| `token_store(Arc<dyn TokenStore>)` | Replace the OS secret store that keeps the visitor token. |
+| `on_unread(f)`, `on_opener(f)` | Observe the unread count / the opener to show in Rust. |
 | `app_info(AppInfo)` | Optional `hello.app` override; `id` salts the account key. Default: Tauri `identifier` and `version`. |
 
 App-level hooks you register on `tauri::Builder` (Tauri exposes them only there):

@@ -6,14 +6,14 @@ for name, expected in m['files'].items():
     actual = hashlib.sha256((root / name).read_bytes()).hexdigest()
     assert actual == expected, f"Pinned source changed: {name}"
     print(f"verified {name} {actual}")
-assert m['version'] == '1.0.4'
+assert m['version'] == '1.1.0'
 assert m['identityWire']['v2'] == 2 and m['identityWire']['v2Build'] == '2.0.0'
 assert m['microphoneWire'] == 1 and m['microphoneAdapter'] == '1.0.0'
 
 # Every distribution surface states the same versions.
 crate = (root / 'plugin/Cargo.toml').read_text()
-assert re.search(r'^version = "1\.0\.4"$', crate, re.M), 'plugin crate version'
-assert json.loads((root / 'plugin/guest-js/package.json').read_text())['version'] == '1.0.4'
+assert re.search(r'^version = "1\.1\.0"$', crate, re.M), 'plugin crate version'
+assert json.loads((root / 'plugin/guest-js/package.json').read_text())['version'] == '1.1.0'
 assert m['defaultChannel'] == 'desktop_sdk', 'default channel'
 assert "channel=desktop_sdk&" in (root / 'plugin/src/lib.rs').read_text(), 'Rust default chat URL'
 assert "channel=desktop_sdk&" in (root / 'plugin/guest-js/index.js').read_text(), 'JS default chat URL'
@@ -26,6 +26,18 @@ assert hashlib.sha256((root / 'CONTRACT-v2.md').read_bytes()).hexdigest() == m['
 # The remote chat only ever gets the two bridge commands; the default set is local-only.
 default = (root / 'plugin/permissions/default.toml').read_text()
 assert 'allow-bridge' not in default.split('permissions')[-1] and 'allow-microphone' not in default.split('permissions')[-1]
+# Follow-ups and openers: new, separate bytes; the frozen identity bridge and glue are untouched (pinned above).
+assert m['unreadWire'] == 1 and m['openersWire'] == 1, 'unread/openers wire'
+unread = (root / 'plugin/src/unread.rs').read_text()
+assert 'support.chat.v1.unread' in unread and 'ai.busymate.sdk.visitor' in unread
+openers = (root / 'plugin/src/openers.rs').read_text()
+assert 'pub const SURFACE: &str = "tauri";' in openers
+events = (root / 'plugin/src/events-init.js').read_text()
+assert 'BusymateEvents' in events
+lib = (root / 'plugin/src/lib.rs').read_text()
+assert 'events-init.js' in lib and 'chat-init.js' in lib
+# The chat page never gets more than three commands: bridge, microphone and events (granted at runtime only).
+assert 'allow-events' not in default.split('permissions')[-1]
 print('verified versions, contract copy and minimal default permission set')
 
 # Every release attaches each adapter source file under its basename, listed in SHA256SUMS.

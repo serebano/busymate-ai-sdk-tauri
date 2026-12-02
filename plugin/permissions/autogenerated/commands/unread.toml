@@ -1,0 +1,13 @@
+# Automatically generated - DO NOT EDIT!
+
+"$schema" = "../../schemas/schema.json"
+
+[[permission]]
+identifier = "allow-unread"
+description = "Enables the unread command without any pre-configured scope."
+commands.allow = ["unread"]
+
+[[permission]]
+identifier = "deny-unread"
+description = "Denies the unread command without any pre-configured scope."
+commands.deny = ["unread"]

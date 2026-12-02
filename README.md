@@ -1,4 +1,4 @@
-# Busymate AI SDK for Tauri — 1.0.4
+# Busymate AI SDK for Tauri — 1.1.0
 
 Official independent Tauri v2 plugin for Busymate AI hosted chat:
 `tauri-plugin-busymate-ai` (Rust crate) plus `tauri-plugin-busymate-ai-api`
@@ -19,17 +19,17 @@ source or the release files.
 ```toml
 # src-tauri/Cargo.toml
 [dependencies]
-tauri-plugin-busymate-ai = { git = "https://github.com/serebano/busymate-ai-sdk-tauri", tag = "1.0.4" }
+tauri-plugin-busymate-ai = { git = "https://github.com/serebano/busymate-ai-sdk-tauri", tag = "1.1.0" }
 ```
 
-Or download `tauri-plugin-busymate-ai-1.0.4.crate` from the
-[1.0.4 release](https://github.com/serebano/busymate-ai-sdk-tauri/releases/tag/1.0.4),
+Or download `tauri-plugin-busymate-ai-1.1.0.crate` from the
+[1.1.0 release](https://github.com/serebano/busymate-ai-sdk-tauri/releases/tag/1.1.0),
 extract it (`tar xzf …crate`) and depend on it with `path = "…"`.
 
 JavaScript bindings (optional, for opening the chat from your frontend):
 
 ```sh
-npm install ./tauri-plugin-busymate-ai-api-1.0.4.tgz @tauri-apps/api
+npm install ./tauri-plugin-busymate-ai-api-1.1.0.tgz @tauri-apps/api
 ```
 
 ## Integrate
@@ -89,6 +89,14 @@ origins. On macOS add `NSMicrophoneUsageDescription` to `src-tauri/Info.plist`
 3. Follow [microphone and voice integration](docs/microphone.md), including the per-OS notes.
 4. Validate on real Windows, macOS and Linux machines with the acceptance checklist; no OS prompt should occur merely on opening chat.
 
+
+## Follow-ups and openers (1.1.0)
+
+Both are **on by default** and work with your own UI or the built-in launcher.
+
+- **Follow-ups**: an unread badge and a follow-up bubble, from a channel between the chat window and your app, with the visitor token in the OS secret store so it works with the chat closed. `.chat(ChatOptions { .. })` on the builder, then `mountLauncher()` or `onUnread(..)` in your frontend. [docs/unread.md](docs/unread.md)
+- **Openers**: the assistant speaks first on a screen: `setScreen('Plans')`. Caps, events and a seeded chat included; `.openers(false)` opts out. [docs/openers.md](docs/openers.md)
+
 ## Run the example app
 
 `example-app/` is a real Tauri app that consumes this plugin and its JS bindings
@@ -117,8 +125,8 @@ app). Integration guide: [busymate.ai/docs/guides/tauri-sdk](https://busymate.ai
 `microphone.rs` (microphone adapter 1.0.0, wire 1) ships in this SDK and is attached to every GitHub release, with `SHA256SUMS`:
 
 - Latest release: https://github.com/serebano/busymate-ai-sdk-tauri/releases/latest/download/microphone.rs
-- Pinned, SDK 1.0.4: https://github.com/serebano/busymate-ai-sdk-tauri/releases/download/1.0.4/microphone.rs
-- Checksums: https://github.com/serebano/busymate-ai-sdk-tauri/releases/download/1.0.4/SHA256SUMS (`shasum -a 256 -c SHA256SUMS --ignore-missing`)
+- Pinned, SDK 1.1.0: https://github.com/serebano/busymate-ai-sdk-tauri/releases/download/1.1.0/microphone.rs
+- Checksums: https://github.com/serebano/busymate-ai-sdk-tauri/releases/download/1.1.0/SHA256SUMS (`shasum -a 256 -c SHA256SUMS --ignore-missing`)
 
 The SDK installs the adapter itself; the standalone file is for audit and vendoring.
 
@@ -130,7 +138,7 @@ Every release attaches each `adapterAssets` file from [release-manifest.json](re
 
 ## Versions and ownership
 
-Platform distribution 1.0.4 is distinct from identity wire 2/build 2.0.0 and
+Platform distribution 1.1.0 is distinct from identity wire 2/build 2.0.0 and
 microphone wire 1/adapter 1.0.0. The [release manifest](release-manifest.json)
 pins the wire-relevant sources and the verbatim [v2 wire contract](CONTRACT-v2.md);
 `python3 scripts/verify-release.py` checks them. This repository is canonical
