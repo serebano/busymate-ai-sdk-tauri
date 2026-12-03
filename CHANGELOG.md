@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.1.2
+
+- **Bubbles read on any window background** (serebano/busymate-ai-src#7676). The built-in launcher's follow-up bubble, opener bubbles, quick replies and button wear one elevation: a hairline edge, a tight contact shadow and a soft ambient one (`0 1px 2px, 0 6px 20px` at 13% black, the website widget's values). The quick replies had no shadow. In dark mode the edge turns light and the shadows deepen. `plugin/guest-js/launcher.js` only; no layout change, no asset, no request, no Rust or wire change.
+
 ## 1.1.1
 
 Launcher and example fixes (serebano/busymate-ai-src#7676), found in the real-window proof on macOS. The built-in launcher (`guest-js/launcher.js`) styled itself with an inline `<style>` element, which a strict `style-src 'self'` CSP (the Tauri default, and this example's) blocks, so in a packaged app the badge and bubbles drew unstyled at the bottom left. It now uses a constructable stylesheet (not an inline style) and keeps the `<style>` element as the fallback for older webviews. The example's Reset button handler also contained a pasted copy of the launcher/openers setup (a second launcher and a second `configure` on every Reset); it is removed. No change to the identity bridge or microphone adapter (pinned hashes unchanged).
