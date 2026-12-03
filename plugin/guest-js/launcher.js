@@ -27,11 +27,14 @@ export function showsBubbles(opener, width) {
   return typeof width !== 'number' || !Number.isFinite(width) || width >= SMALL_WINDOW_WIDTH
 }
 
+// One elevation for everything that floats over the app (bubbles, quick replies, the launcher): a hairline edge
+// (--line), a tight contact shadow and a soft ambient one (--shadow), so a bubble reads on a white, grey, photo or dark
+// window. The website widget's values (13% black); in dark mode the edge turns light and the shadows deepen.
 const CSS = `
 :host{all:initial}
-.root{position:fixed;z-index:2147483000;display:flex;flex-direction:column;gap:10px;font:14px/1.4 system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--fg);--accent:#4f46e5;--on-accent:#fff;--bg:#fff;--fg:#1d1d1f;--line:rgba(0,0,0,.12);--shadow:0 8px 28px rgba(0,0,0,.18)}
+.root{position:fixed;z-index:2147483000;display:flex;flex-direction:column;gap:10px;font:14px/1.4 system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--fg);--accent:#4f46e5;--on-accent:#fff;--bg:#fff;--fg:#1d1d1f;--line:#0002;--shadow:0 1px 2px #0002,0 6px 20px #0002}
 .root.br{right:20px;bottom:20px;align-items:flex-end}.root.bl{left:20px;bottom:20px;align-items:flex-start}
-@media (prefers-color-scheme:dark){.root{--bg:#2a2a2e;--fg:#f2f2f4;--line:rgba(255,255,255,.18);--shadow:0 8px 28px rgba(0,0,0,.5)}}
+@media (prefers-color-scheme:dark){.root{--bg:#2a2a2e;--fg:#f2f2f4;--line:#fff3;--shadow:0 1px 2px #0007,0 6px 20px #0007}}
 .stack{display:flex;flex-direction:column;gap:6px;max-width:300px}.root.br .stack{align-items:flex-end}
 .bubble{position:relative;background:var(--bg);color:var(--fg);border:1px solid var(--line);border-radius:16px;box-shadow:var(--shadow);padding:10px 34px 10px 14px;text-align:left;cursor:pointer;font:inherit;max-width:100%;overflow-wrap:anywhere}
 .bubble:focus-visible,.fab:focus-visible,.reply:focus-visible,.x:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
@@ -39,7 +42,7 @@ const CSS = `
 .x:hover{opacity:1;background:var(--line)}
 .wrap{position:relative}
 .replies{display:flex;flex-wrap:wrap;gap:6px;justify-content:flex-end}
-.reply{min-height:36px;padding:6px 14px;border-radius:18px;border:1px solid var(--accent);background:var(--bg);color:var(--accent);font:inherit;cursor:pointer}
+.reply{min-height:36px;padding:6px 14px;border-radius:18px;border:1px solid var(--accent);background:var(--bg);color:var(--accent);box-shadow:var(--shadow);font:inherit;cursor:pointer}
 .reply:hover{background:var(--accent);color:var(--on-accent)}
 .fab{position:relative;width:56px;height:56px;border-radius:28px;border:0;background:var(--accent);color:var(--on-accent);box-shadow:var(--shadow);cursor:pointer;display:grid;place-items:center}
 .fab svg{width:26px;height:26px;fill:currentColor}
