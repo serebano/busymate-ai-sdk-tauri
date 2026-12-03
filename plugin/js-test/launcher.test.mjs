@@ -9,7 +9,7 @@ class El {
   appendChild(k) { this.append(k); return k }
   replaceChildren() { this.children = [] }
   setAttribute(k, v) { this.attrs[k] = v }
-  attachShadow() { this.shadow = new El('#shadow'); return this.shadow }
+  attachShadow() { this.shadow = new El('#shadow'); this.shadow.adoptedStyleSheets = []; return this.shadow }
   addEventListener(type, fn) { (this.listeners[type] ??= []).push(fn) }
   click() { (this.listeners.click ?? []).forEach((fn) => fn({ stopPropagation() {} })) }
   remove() { if (this.parent) this.parent.children = this.parent.children.filter((c) => c !== this) }
@@ -124,4 +124,16 @@ test('showsBubbles: only badge-only openers hide, and only under 480 px', () => 
   assert.equal(showsBubbles({ smallScreenBadgeOnly: true }, undefined), true)
   assert.equal(showsBubbles({ smallScreenBadgeOnly: false }, 100), true)
   assert.equal(showsBubbles(null, 100), true)
+})
+
+test('styles itself with a constructable stylesheet when it can (a strict style-src CSP blocks an inline <style>), else a <style> element', async () => {
+  const d = doc()
+  class Sheet { replaceSync(css) { this.css = css } }
+  d.defaultView = { CSSStyleSheet: Sheet, innerWidth: 800, addEventListener() {}, removeEventListener() {} }
+  const modern = createLauncher(api(), { document: d })
+  assert.equal(modern.element.shadow.adoptedStyleSheets.length, 1)
+  assert.match(modern.element.shadow.adoptedStyleSheets[0].css, /\.fab/)
+  assert.equal(modern.element.shadow.all((c) => c.tag === 'style').length, 0)
+  const old = createLauncher(api(), { document: doc() })
+  assert.equal(old.element.shadow.all((c) => c.tag === 'style').length, 1)
 })

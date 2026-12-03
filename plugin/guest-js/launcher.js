@@ -58,8 +58,19 @@ export function createLauncher(api, options = {}) {
   const host = doc.createElement('div')
   host.setAttribute('data-busymate-launcher', '')
   const root = host.attachShadow ? host.attachShadow({ mode: 'open' }) : host
-  const style = doc.createElement('style')
-  style.textContent = CSS
+  // A constructable stylesheet is not an inline <style>, so a strict `style-src 'self'` CSP (the Tauri default and
+  // this SDK's example) does not block it; the <style> element is the fallback for older webviews.
+  let sheet = null
+  try {
+    const Sheet = (doc.defaultView ?? globalThis).CSSStyleSheet
+    if (typeof Sheet === 'function' && 'adoptedStyleSheets' in root) {
+      sheet = new Sheet()
+      sheet.replaceSync(CSS)
+      root.adoptedStyleSheets = [sheet]
+    }
+  } catch {
+    sheet = null
+  }
   const box = doc.createElement('div')
   box.className = 'root ' + (options.position === 'bottom-left' ? 'bl' : 'br')
   if (options.accent && /^#[0-9a-fA-F]{3,8}$/.test(options.accent)) box.style.setProperty('--accent', options.accent)
@@ -76,7 +87,12 @@ export function createLauncher(api, options = {}) {
   badge.setAttribute('aria-hidden', 'true')
   fab.appendChild(badge)
   box.append(stack, fab)
-  root.append(style, box)
+  if (sheet) root.append(box)
+  else {
+    const style = doc.createElement('style')
+    style.textContent = CSS
+    root.append(style, box)
+  }
 
   let unread = { count: 0, preview: '', at: null }
   let opener = null

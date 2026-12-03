@@ -71,8 +71,8 @@ OS prompt or undo an OS grant.
 `microphone.rs` (microphone adapter 1.0.0, wire 1) ships in this SDK and is attached to every GitHub release, with `SHA256SUMS`:
 
 - Latest release: https://github.com/serebano/busymate-ai-sdk-tauri/releases/latest/download/microphone.rs
-- Pinned, SDK 1.1.0: https://github.com/serebano/busymate-ai-sdk-tauri/releases/download/1.1.0/microphone.rs
-- Checksums: https://github.com/serebano/busymate-ai-sdk-tauri/releases/download/1.1.0/SHA256SUMS (`shasum -a 256 -c SHA256SUMS --ignore-missing`)
+- Pinned, SDK 1.1.1: https://github.com/serebano/busymate-ai-sdk-tauri/releases/download/1.1.1/microphone.rs
+- Checksums: https://github.com/serebano/busymate-ai-sdk-tauri/releases/download/1.1.1/SHA256SUMS (`shasum -a 256 -c SHA256SUMS --ignore-missing`)
 
 The SDK installs the adapter itself; the standalone file is for audit and vendoring.
 
