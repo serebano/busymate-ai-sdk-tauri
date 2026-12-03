@@ -357,7 +357,7 @@ pub fn cacheable(response: &HttpResponse) -> bool {
 
 /// The chat address that opens with the opener already in the thread. Earlier seed items are replaced.
 pub fn seeded_chat_url(base: &Url, opener: &Opener, reply: Option<usize>) -> Url {
-    const SEED: [&str; 5] = ["opener", "reply", "opener_variant", "opener_page", "opener_test"];
+    const SEED: [&str; 6] = ["opener", "reply", "opener_variant", "opener_page", "opener_surface", "opener_test"];
     let kept: Vec<(String, String)> = base.query_pairs().filter(|(k, _)| !SEED.contains(&k.as_ref())).map(|(k, v)| (k.into_owned(), v.into_owned())).collect();
     let mut url = base.clone();
     {
@@ -376,6 +376,8 @@ pub fn seeded_chat_url(base: &Url, opener: &Opener, reply: Option<usize>) -> Url
         if !opener.screen.is_empty() {
             pairs.append_pair("opener_page", &page_key(&opener.screen));
         }
+        // The SDK pins channel=desktop_sdk, so the frame needs the surface to seed (POST /api/openers/v1/seed?s=).
+        pairs.append_pair("opener_surface", "tauri");
         if opener.is_test {
             pairs.append_pair("opener_test", "1");
         }
@@ -582,6 +584,7 @@ mod tests {
         assert!(q.contains(&("reply".into(), "1".into())));
         assert!(q.contains(&("opener_variant".into(), "v1".into())));
         assert!(q.contains(&("opener_page".into(), "screen:Plans".into())));
+        assert!(q.contains(&("opener_surface".into(), "tauri".into())));
         assert_eq!(q.iter().filter(|(k, _)| k == "opener").count(), 1);
         assert!(!q.contains(&("reply".into(), "9".into())));
         let no_reply = seeded_chat_url(&base, &o, Some(7));
