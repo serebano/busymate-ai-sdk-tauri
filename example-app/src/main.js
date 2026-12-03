@@ -138,28 +138,7 @@ document.getElementById('account').addEventListener('click', async () => {
 })
 
 document.getElementById('reset').addEventListener('click', async () => {
-  // Follow-ups and openers (1.1.0): the built-in launcher shows the badge, the follow-up
-// bubble and the opener bubbles in this window; the chat opens in its own window.
-mountLauncher()
-void onUnread((unread) => addLog(`unread ${unread.count}${unread.preview ? ` · ${unread.preview}` : ''}`))
-void onOpener((opener) => addLog(opener ? `opener ${opener.id} · ${opener.messages.length} message(s)` : 'opener gone'))
-configure({ url: DEFAULT_CHAT_URL, assistant: DEFAULTS.assistant, origins: [DEFAULTS.origins] })
-  .then(() => setScreen('Home'))
-  .catch((error) => addLog(`configure: ${error}`))
-
-document.getElementById('screen-go').addEventListener('click', () => {
-  const screen = String(document.getElementById('screen').value).trim()
-  if (screen) {
-    void setScreen(screen)
-    addLog(`setScreen("${screen}")`)
-  }
-})
-document.getElementById('refresh-unread').addEventListener('click', async () => {
-  const unread = await refreshUnread()
-  addLog(`refreshUnread() -> ${unread.count}`)
-})
-
-fill(DEFAULTS)
+  fill(DEFAULTS)
   await invoke('demo_apply_identity', { identity: demoIdentity(read()) }).catch(() => {})
   addLog('Settings reset to guest defaults (OS microphone permission is not reset)')
 })
