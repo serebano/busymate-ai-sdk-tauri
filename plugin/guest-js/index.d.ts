@@ -58,6 +58,8 @@ export interface Opener {
   trigger: { kind: 'delay' | 'scroll' | 'exit'; value: number }
   /** The screen key it was chosen for. */
   screen: string
+  /** The Console's "small screens: badge only": in a window narrower than 480 px the launcher shows the badge without the bubbles. */
+  smallScreenBadgeOnly: boolean
   isTest: boolean
 }
 
@@ -73,6 +75,9 @@ export declare function tapOpener(index?: number | null): Promise<string | null>
 export declare function dismissOpener(): Promise<void>
 export declare function reset(): Promise<void>
 
+/** True unless the opener is badge-only and the window is narrower than 480 px (width unknown: true). */
+export declare function showsBubbles(opener: Opener | null, width: number | null | undefined): boolean
+
 /** "99+" above 99. */
 export declare function badgeText(count: number): string
 
@@ -82,6 +87,8 @@ export interface LauncherOptions {
   accent?: string
   labels?: { open?: string; openWithUnread?: (count: number) => string; dismiss?: string; teaser?: string }
   parent?: Element
+  /** The window whose width decides the badge-only rule (default: the document's window). */
+  view?: { innerWidth: number; addEventListener?: Function; removeEventListener?: Function }
 }
 
 export interface LauncherHandle {

@@ -18,6 +18,15 @@ export function badgeText(count) {
   return n > 99 ? '99+' : String(n)
 }
 
+/** A window narrower than this many CSS px is a small screen (the web embed's breakpoint). */
+const SMALL_WINDOW_WIDTH = 480
+
+/** True unless the Console asked for badge-only on small screens and the window is narrower than 480 px (width unknown: true). */
+export function showsBubbles(opener, width) {
+  if (!opener || !opener.smallScreenBadgeOnly) return true
+  return typeof width !== 'number' || !Number.isFinite(width) || width >= SMALL_WINDOW_WIDTH
+}
+
 const CSS = `
 :host{all:initial}
 .root{position:fixed;z-index:2147483000;display:flex;flex-direction:column;gap:10px;font:14px/1.4 system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--fg);--accent:#4f46e5;--on-accent:#fff;--bg:#fff;--fg:#1d1d1f;--line:rgba(0,0,0,.12);--shadow:0 8px 28px rgba(0,0,0,.18)}
@@ -73,6 +82,9 @@ export function createLauncher(api, options = {}) {
   let opener = null
   let teaserClosed = false
   const unsubscribe = []
+  // The window's width decides whether a badge-only opener shows its bubbles; it is re-checked on every resize.
+  const view = options.view ?? doc.defaultView ?? globalThis.window
+  const bubblesAllowed = () => showsBubbles(opener, view ? view.innerWidth : null)
 
   function bubble(text, onTap, onClose) {
     const wrap = doc.createElement('div')
@@ -107,7 +119,7 @@ export function createLauncher(api, options = {}) {
       if (!teaserClosed && unread.preview) {
         stack.appendChild(bubble(unread.preview, () => api.openConversation(), () => { teaserClosed = true; render() }))
       }
-    } else if (opener) {
+    } else if (opener && bubblesAllowed()) {
       opener.messages.forEach((message, index) => {
         stack.appendChild(bubble(message, () => api.tapOpener(null), index === 0 ? () => api.dismissOpener() : null))
       })
@@ -129,12 +141,14 @@ export function createLauncher(api, options = {}) {
 
   function onKey(event) {
     if (event.key !== 'Escape') return
-    if (opener) api.dismissOpener()
+    if (opener && bubblesAllowed()) api.dismissOpener()
     else if (unread.count > 0 && !teaserClosed) { teaserClosed = true; render() }
   }
 
   fab.addEventListener('click', () => api.openConversation())
   box.addEventListener('keydown', onKey)
+  const onResize = () => render()
+  if (view && typeof view.addEventListener === 'function') view.addEventListener('resize', onResize)
   render()
   ;(options.parent ?? doc.body).appendChild(host)
 
@@ -151,6 +165,7 @@ export function createLauncher(api, options = {}) {
     element: host,
     destroy() {
       unsubscribe.splice(0).forEach((off) => off())
+      if (view && typeof view.removeEventListener === 'function') view.removeEventListener('resize', onResize)
       host.remove()
     },
   }

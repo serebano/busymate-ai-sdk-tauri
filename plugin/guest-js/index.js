@@ -15,7 +15,7 @@ export const MICROPHONE_ADAPTER = '1.0.0'
 export const UNREAD_EVENT = 'busymate-ai://unread'
 /** The opener event (payload: the opener, or `null` when it goes away). */
 export const OPENER_EVENT = 'busymate-ai://opener'
-export { badgeText, createLauncher } from './launcher.js'
+export { badgeText, createLauncher, showsBubbles } from './launcher.js'
 import { createLauncher } from './launcher.js'
 
 /**

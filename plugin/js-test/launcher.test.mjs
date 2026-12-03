@@ -1,7 +1,7 @@
 // The built-in launcher against a tiny fake DOM (no browser, no Tauri).
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { badgeText, createLauncher } from '../guest-js/launcher.js'
+import { badgeText, createLauncher, showsBubbles } from '../guest-js/launcher.js'
 
 class El {
   constructor(tag) { this.tag = tag; this.children = []; this.attrs = {}; this.listeners = {}; this.hidden = false; this.className = ''; this.textContent = ''; this.innerHTML = ''; this.style = { setProperty: (k, v) => { this.attrs['style:' + k] = v } }; this.parent = null }
@@ -100,4 +100,28 @@ test('destroy removes the element and unsubscribes', async () => {
   assert.equal(d.body.children.length, 1)
   l.destroy()
   assert.equal(d.body.children.length, 0); assert.equal(a.handlers.unread, null); assert.equal(a.handlers.opener, null)
+})
+
+test('badge-only opener in a window under 480 px shows the badge only, and re-checks on resize', async () => {
+  const d = doc(); const a = api()
+  const listeners = []
+  const view = { innerWidth: 400, addEventListener: (t, fn) => { if (t === 'resize') listeners.push(fn) }, removeEventListener: (t, fn) => { const i = listeners.indexOf(fn); if (i >= 0) listeners.splice(i, 1) } }
+  const l = createLauncher(a, { document: d, view }); await tick(); await tick()
+  a.handlers.opener({ messages: ['Hi!', 'Need help?'], quickReplies: ['Pricing'], smallScreenBadgeOnly: true })
+  const box = l.element.shadow
+  assert.equal(classes(box, 'bubble').length, 0); assert.equal(classes(box, 'reply').length, 0)
+  assert.equal(classes(box, 'badge')[0].textContent, '2'); assert.equal(classes(box, 'badge')[0].hidden, false)
+  view.innerWidth = 480; listeners.forEach((fn) => fn())
+  assert.equal(classes(box, 'bubble').length, 2); assert.equal(classes(box, 'reply').length, 1)
+  view.innerWidth = 479; listeners.forEach((fn) => fn())
+  assert.equal(classes(box, 'bubble').length, 0)
+  l.destroy(); assert.equal(listeners.length, 0)
+})
+
+test('showsBubbles: only badge-only openers hide, and only under 480 px', () => {
+  assert.equal(showsBubbles({ smallScreenBadgeOnly: true }, 479), false)
+  assert.equal(showsBubbles({ smallScreenBadgeOnly: true }, 480), true)
+  assert.equal(showsBubbles({ smallScreenBadgeOnly: true }, undefined), true)
+  assert.equal(showsBubbles({ smallScreenBadgeOnly: false }, 100), true)
+  assert.equal(showsBubbles(null, 100), true)
 })

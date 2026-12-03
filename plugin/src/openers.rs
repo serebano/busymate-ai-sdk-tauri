@@ -83,7 +83,8 @@ pub struct Opener {
     pub limits: Option<Limits>,
     #[serde(skip)]
     pub followups_win: bool,
-    #[serde(skip)]
+    /// The Console's "small screens: badge only": a window narrower than 480 px shows the badge without the bubbles.
+    #[serde(default)]
     pub small_screen_badge_only: bool,
     pub is_test: bool,
 }
@@ -571,6 +572,17 @@ mod tests {
         assert!(!cacheable(&response(200, BODY, &[("Cache-Control", "private, max-age=0")])));
         assert!(!cacheable(&response(200, BODY, &[("cache-control", "no-store")])));
         assert!(!cacheable(&response(200, r#"{"private":true}"#, &[])));
+    }
+
+    #[test]
+    fn small_screen_badge_only_reaches_the_launcher() {
+        let body = r#"{"id":"op1","render":"r1","messages":["Hi"],"replies":[],"trigger":{"kind":"delay","value":0},"caps":{"small_screen_badge_only":true}}"#;
+        let o = parse_opener(body, "Plans").unwrap();
+        assert!(o.small_screen_badge_only);
+        // The launcher reads it from the serialised opener to hide the bubbles in a window under 480 px.
+        assert_eq!(serde_json::to_value(&o).unwrap()["smallScreenBadgeOnly"], serde_json::json!(true));
+        let plain = parse_opener(BODY, "Plans").unwrap();
+        assert_eq!(serde_json::to_value(&plain).unwrap()["smallScreenBadgeOnly"], serde_json::json!(false));
     }
 
     #[test]
