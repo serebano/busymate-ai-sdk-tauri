@@ -84,7 +84,18 @@ impl Features {
     /// Set (or change) the chat the features belong to. A different assistant or
     /// origin drops what was cached for the old one.
     pub fn configure(&self, target: Target) {
-        let mut s = self.state.lock().unwrap();
+        let had_opener = {
+            let mut s = self.state.lock().unwrap();
+            self.configure_locked(&mut s, target)
+        };
+        // The opener of the old assistant must leave the launcher too.
+        if had_opener {
+            self.sink.opener(None);
+        }
+    }
+
+    fn configure_locked(&self, s: &mut State, target: Target) -> bool {
+        let mut had_opener = false;
         let changed = s.target.as_ref().map(|t| (&t.assistant, &t.origin)) != Some((&target.assistant, &target.origin));
         if changed {
             s.token = None;
@@ -92,9 +103,10 @@ impl Features {
             s.unread = Unread::default();
             s.cache.clear();
             s.generation += 1;
-            s.current = None;
+            had_opener = s.current.take().is_some();
         }
         s.target = Some(target);
+        had_opener
     }
 
     pub fn unread(&self) -> Unread {
@@ -653,5 +665,16 @@ mod tests {
         r.features.handle_event(ChannelEvent::Unread(Unread { count: 2, preview: String::new(), at: None })).await;
         r.features.configure(Target { assistant: "other".into(), origin: "https://busymate.ai".into(), url: "https://busymate.ai/chat/w/other".into(), locale: None });
         assert_eq!(r.features.unread().count, 0);
+    }
+
+    #[tokio::test]
+    async fn changing_assistant_removes_the_old_opener_from_the_launcher() {
+        let r = rig(true, true);
+        r.transport.reply("/api/openers/v1?", 200, OPENER, &[]);
+        r.features.set_screen("Plans").await;
+        assert!(r.features.current_opener().is_some());
+        r.features.configure(Target { assistant: "other".into(), origin: "https://busymate.ai".into(), url: "https://busymate.ai/chat/w/other".into(), locale: None });
+        assert!(r.features.current_opener().is_none());
+        assert_eq!(r.sink.openers.lock().unwrap().last().unwrap(), &None, "the launcher is told");
     }
 }
