@@ -1,6 +1,6 @@
 {
   "sdk": "Busymate AI tauri",
-  "version": "1.0.4",
+  "version": "1.1.0",
   "identityWire": {
     "v2": 2,
     "v2Build": "2.0.0"
@@ -14,7 +14,12 @@
   "files": {
     "plugin/src/bridge.rs": "84f698e1d0892fdaa9afdad39532098f2c3ed5b38be31e256998d35eda772af5",
     "plugin/src/microphone.rs": "2f2156f4c59015490fbad03930d078574ceb24f2fad5e82b7553bde9fcc7f458",
-    "plugin/src/chat-init.js": "cf367b86aec9fe7976371c5cc86cb2504103ed6455ff58c196cc4aebe2a33614"
+    "plugin/src/chat-init.js": "cf367b86aec9fe7976371c5cc86cb2504103ed6455ff58c196cc4aebe2a33614",
+    "plugin/src/events-init.js": "d51e500e6d5143226ade88efaf5e821f94f79c21e3f911ab69e75078faadfc79",
+    "plugin/src/unread.rs": "22736d9875ace23812359745969be86872e7b1774b224bd79a45ceedbb3b2b62",
+    "plugin/src/openers.rs": "b176ea82c2c0b5895e44db0cb67d516bb8594f036282fd1e2c7822761a45a6cb"
   },
-  "contractSha256": "c891b8bae48c87d5ae901de16df0594ba3879dd84ecd535e79120761d4220c1d"
+  "contractSha256": "c891b8bae48c87d5ae901de16df0594ba3879dd84ecd535e79120761d4220c1d",
+  "unreadWire": 1,
+  "openersWire": 1
 }

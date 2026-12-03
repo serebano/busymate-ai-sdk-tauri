@@ -1,6 +1,6 @@
 [package]
 name = "tauri-plugin-busymate-ai"
-version = "1.0.4"
+version = "1.1.0"
 edition = "2021"
 rust-version = "1.77.2"
 description = "Official versioned Busymate AI SDK for Tauri: identity, WebView and microphone integration"
@@ -24,6 +24,8 @@ serde_json = "1"
 sha2 = "0.10"
 tokio = { version = "1", features = ["sync", "time"] }
 open = "5"
+keyring = { version = "3", default-features = false, features = ["apple-native", "windows-native", "linux-native"] }
+reqwest = { version = "0.12", default-features = false, features = ["rustls-tls"] }
 
 [target.'cfg(target_os = "macos")'.dependencies]
 objc2 = "0.6"
@@ -41,4 +43,4 @@ webkit2gtk = "2.0"
 tauri-plugin = { version = "2", features = ["build"] }
 
 [dev-dependencies]
-tokio = { version = "1", features = ["rt", "macros", "time", "sync"] }
+tokio = { version = "1", features = ["rt", "macros", "time", "sync", "test-util"] }

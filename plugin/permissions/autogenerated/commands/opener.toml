@@ -1,0 +1,13 @@
+# Automatically generated - DO NOT EDIT!
+
+"$schema" = "../../schemas/schema.json"
+
+[[permission]]
+identifier = "allow-opener"
+description = "Enables the opener command without any pre-configured scope."
+commands.allow = ["opener"]
+
+[[permission]]
+identifier = "deny-opener"
+description = "Denies the opener command without any pre-configured scope."
+commands.deny = ["opener"]

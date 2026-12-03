@@ -3,7 +3,12 @@
 [default]
 description = """
 What your app's OWN local frontend needs to open, close and refresh the hosted chat.
-It deliberately excludes `allow-bridge` and `allow-microphone`: those two are granted only
+It also covers the follow-ups and openers calls (unread count, set_screen, tap/dismiss opener).
+It deliberately excludes `allow-bridge`, `allow-events` and `allow-microphone`: those two are granted only
 at runtime, to the chat window and its exact allowed https origins, when the chat opens.
 """
-permissions = ["allow-open-chat", "allow-close-chat", "allow-account-changed"]
+permissions = [
+  "allow-open-chat", "allow-close-chat", "allow-account-changed",
+  "allow-unread", "allow-refresh-unread", "allow-open-conversation", "allow-configure",
+  "allow-set-screen", "allow-opener", "allow-tap-opener", "allow-dismiss-opener", "allow-reset",
+]

@@ -10,6 +10,14 @@
 //! - **Microphone** — `BusymateMicrophone` (wire 1, adapter 1.0.0). The OS is
 //!   asked only when the user taps the chat's microphone or voice control.
 //!
+//! - **Follow-ups** — a channel from the chat page to your app (`window.BusymateEvents`):
+//!   an unread count, a preview line and a visitor token kept in the OS secret store.
+//!   `unread()`, `refresh_unread()`, the `busymate-ai://unread` event; works with the
+//!   chat closed. See `docs/unread.md`.
+//! - **Openers** — the assistant speaks first on a screen of your app:
+//!   `set_screen("Plans")`, caps, events, a seeded chat. On by default (`.openers(false)`
+//!   opts out). See `docs/openers.md`.
+//!
 //! Only the chat window's exact allowed https origins can reach the two bridge
 //! commands: the plugin adds a runtime capability scoped to those origins and
 //! that window when the chat opens, and checks the origin again in Rust.
@@ -55,10 +63,18 @@ use tauri::{AppHandle, Emitter, EventTarget, Manager, Runtime, Url, Webview, Web
 
 pub mod bridge;
 mod commands;
+pub mod features;
+mod http;
 pub mod microphone;
+pub mod openers;
 pub mod origin;
 pub mod os_permission;
 mod platform;
+pub mod unread;
+
+pub use openers::{Limits as OpenerLimits, Opener};
+pub use unread::{TokenStore, Unread};
+use features::{Features, Sink, Target};
 
 pub use bridge::{AppInfo, BUILD as IDENTITY_BUILD, VERSION as IDENTITY_WIRE};
 pub use microphone::{ADAPTER as MICROPHONE_ADAPTER, WIRE as MICROPHONE_WIRE};
@@ -73,7 +89,13 @@ pub const DEFAULT_CHAT_URL: &str = "https://busymate.ai/chat/w/busyproxy?channel
 /// The event your local frontend receives (see [`ChatEvent`]).
 pub const CHAT_EVENT: &str = "busymate-ai://chat";
 
+/// The event for the unread count (payload [`Unread`]).
+pub const UNREAD_EVENT: &str = "busymate-ai://unread";
+/// The event for the opener to show; payload [`Opener`] or `null` when it goes away.
+pub const OPENER_EVENT: &str = "busymate-ai://opener";
+
 const CHAT_INIT: &str = include_str!("chat-init.js");
+const EVENTS_INIT: &str = include_str!("events-init.js");
 const LABEL_PREFIX: &str = "busymate-chat-";
 
 // ── public types ────────────────────────────────────────────────────────────
@@ -177,6 +199,8 @@ type ActionFn<R> = Arc<dyn Fn(&AppHandle<R>, &str, &str, &Map<String, Value>) ->
 type CloseFn<R> = Arc<dyn Fn(&AppHandle<R>, &str) + Send + Sync>;
 type OpenFn<R> = Arc<dyn Fn(&AppHandle<R>, &str, &str) -> bool + Send + Sync>;
 type EventFn<R> = Arc<dyn Fn(&AppHandle<R>, &ChatEvent) + Send + Sync>;
+type UnreadFn<R> = Arc<dyn Fn(&AppHandle<R>, &Unread) + Send + Sync>;
+type OpenerFn<R> = Arc<dyn Fn(&AppHandle<R>, Option<&Opener>) + Send + Sync>;
 
 struct Callbacks<R: Runtime> {
     account: Option<AccountFn<R>>,
@@ -185,7 +209,14 @@ struct Callbacks<R: Runtime> {
     on_close: Option<CloseFn<R>>,
     open: Option<OpenFn<R>>,
     on_event: Option<EventFn<R>>,
+    on_unread: Option<UnreadFn<R>>,
+    on_opener: Option<OpenerFn<R>>,
     app: Option<AppInfo>,
+    unread: bool,
+    openers: bool,
+    limits: Option<OpenerLimits>,
+    chat: Option<ChatOptions>,
+    store: Option<Arc<dyn TokenStore>>,
 }
 
 /// Configure the plugin. Every callback is optional; without `account`/`mint`
@@ -203,7 +234,22 @@ impl<R: Runtime> Default for Builder<R> {
 impl<R: Runtime> Builder<R> {
     pub fn new() -> Self {
         Self {
-            callbacks: Callbacks { account: None, mint: None, on_action: None, on_close: None, open: None, on_event: None, app: None },
+            callbacks: Callbacks {
+                account: None,
+                mint: None,
+                on_action: None,
+                on_close: None,
+                open: None,
+                on_event: None,
+                on_unread: None,
+                on_opener: None,
+                app: None,
+                unread: true,
+                openers: true,
+                limits: None,
+                chat: None,
+                store: None,
+            },
         }
     }
 
@@ -275,6 +321,55 @@ impl<R: Runtime> Builder<R> {
         self
     }
 
+    /// The chat your app opens, so the follow-ups badge and the openers work before the
+    /// chat window has ever been opened (the first `open_chat` supplies it otherwise).
+    pub fn chat(mut self, options: ChatOptions) -> Self {
+        self.callbacks.chat = Some(options);
+        self
+    }
+
+    /// Follow-ups channel, unread count and refresh (default on).
+    pub fn unread(mut self, on: bool) -> Self {
+        self.callbacks.unread = on;
+        self
+    }
+
+    /// Openers (default on; `false` opts out: no request, no timer, no state).
+    pub fn openers(mut self, on: bool) -> Self {
+        self.callbacks.openers = on;
+        self
+    }
+
+    /// Caps used when the server sends none (defaults: 1 per launch, 3 per 7 days, 7 quiet days).
+    pub fn openers_limits(mut self, limits: OpenerLimits) -> Self {
+        self.callbacks.limits = Some(limits);
+        self
+    }
+
+    /// Replace the OS secret store that keeps the visitor token.
+    pub fn token_store(mut self, store: Arc<dyn TokenStore>) -> Self {
+        self.callbacks.store = Some(store);
+        self
+    }
+
+    /// Observe the unread count in Rust (also emitted as [`UNREAD_EVENT`]).
+    pub fn on_unread<F>(mut self, f: F) -> Self
+    where
+        F: Fn(&AppHandle<R>, &Unread) + Send + Sync + 'static,
+    {
+        self.callbacks.on_unread = Some(Arc::new(f));
+        self
+    }
+
+    /// Observe the opener to show, `None` when it goes away (also emitted as [`OPENER_EVENT`]).
+    pub fn on_opener<F>(mut self, f: F) -> Self
+    where
+        F: Fn(&AppHandle<R>, Option<&Opener>) + Send + Sync + 'static,
+    {
+        self.callbacks.on_opener = Some(Arc::new(f));
+        self
+    }
+
     pub fn build(self) -> TauriPlugin<R> {
         let callbacks = Mutex::new(Some(self.callbacks));
         PluginBuilder::new("busymate-ai")
@@ -283,12 +378,32 @@ impl<R: Runtime> Builder<R> {
                 commands::close_chat,
                 commands::account_changed,
                 commands::bridge,
-                commands::microphone
+                commands::microphone,
+                commands::events,
+                commands::unread,
+                commands::refresh_unread,
+                commands::open_conversation,
+                commands::configure,
+                commands::set_screen,
+                commands::opener,
+                commands::tap_opener,
+                commands::dismiss_opener,
+                commands::reset
             ])
             .setup(move |app, _api| {
                 let callbacks = callbacks.lock().unwrap().take().expect("plugin set up once");
-                app.manage(BusymateAi::new(app.clone(), callbacks));
+                let sdk = BusymateAi::new(app.clone(), callbacks);
+                app.manage(sdk.clone());
+                sdk.refresh_unread_soon();
                 Ok(())
+            })
+            .on_event(|app, event| {
+                // A desktop app has no "foreground" event: a focused window is the closest signal.
+                if let tauri::RunEvent::WindowEvent { event: WindowEvent::Focused(true), .. } = event {
+                    if let Some(sdk) = app.try_state::<BusymateAi<R>>() {
+                        sdk.refresh_unread_throttled();
+                    }
+                }
             })
             .build()
     }
@@ -304,6 +419,10 @@ pub(crate) struct Chat {
     pub microphone: bool,
     pub pending_restored: AtomicBool,
     pub hello_seen: AtomicBool,
+    /// Follow-ups channel installed in this window.
+    pub events: bool,
+    /// Send `support.chat.v1.open` once this page load has spoken (the chat's `identity`/`unread`).
+    pub pending_open: AtomicBool,
 }
 
 struct Inner<R: Runtime> {
@@ -311,6 +430,9 @@ struct Inner<R: Runtime> {
     chats: Mutex<HashMap<String, Arc<Chat>>>,
     counter: AtomicU64,
     app: AppInfo,
+    features: Arc<Features>,
+    chat_defaults: Mutex<Option<ChatOptions>>,
+    last_refresh: Mutex<Option<std::time::Instant>>,
 }
 
 /// Access with [`BusymateAiExt::busymate_ai`].
@@ -397,10 +519,171 @@ impl<R: Runtime> BusymateAi<R> {
             version: config.version.clone(),
             build: None,
         });
-        Self {
+        let store: Arc<dyn TokenStore> = callbacks.store.clone().unwrap_or_else(|| Arc::new(unread::KeyringStore));
+        let features = Features::new(
+            callbacks.unread,
+            callbacks.openers,
+            callbacks.limits,
+            SDK_VERSION,
+            Arc::new(http::ReqwestTransport::new()),
+            store,
+            Arc::new(TauriSink { app: app.clone() }),
+        );
+        let defaults = callbacks.chat.clone();
+        let sdk = Self {
             app,
-            inner: Arc::new(Inner { callbacks, chats: Mutex::new(HashMap::new()), counter: AtomicU64::new(0), app: app_info }),
+            inner: Arc::new(Inner {
+                callbacks,
+                chats: Mutex::new(HashMap::new()),
+                counter: AtomicU64::new(0),
+                app: app_info,
+                features,
+                chat_defaults: Mutex::new(defaults.clone()),
+                last_refresh: Mutex::new(None),
+            }),
+        };
+        if let Some(options) = defaults {
+            sdk.adopt(&options);
         }
+        sdk
+    }
+
+    // ── follow-ups and openers ──────────────────────────────────────────────
+
+    /// Tell the features which chat they belong to (the assistant and the chat's origin).
+    /// Called with the builder's `chat(..)`, `open_chat(..)` and [`BusymateAi::configure`].
+    fn adopt(&self, options: &ChatOptions) {
+        let (Some(assistant), Ok(url)) = (options.assistant.as_deref(), Url::parse(options.url.trim())) else { return };
+        let Some(origin) = origin::origin_of_url(&url) else { return };
+        if !origin::valid_assistant(assistant) {
+            return;
+        }
+        let locale = url.query_pairs().find(|(k, _)| k == "locale").map(|(_, v)| v.into_owned());
+        *self.inner.chat_defaults.lock().unwrap() = Some(options.clone());
+        self.inner.features.configure(Target { assistant: assistant.to_string(), origin, url: options.url.trim().to_string(), locale });
+    }
+
+    /// Set the chat the badge and the openers belong to, without opening it
+    /// (for apps that show the launcher before the first `open_chat`).
+    pub fn configure(&self, options: ChatOptions) -> Result<(), Error> {
+        validate_options(&options)?;
+        self.adopt(&options);
+        self.refresh_unread_soon();
+        Ok(())
+    }
+
+    /// The unread follow-ups waiting in the chat.
+    pub fn unread(&self) -> Unread {
+        self.inner.features.unread()
+    }
+
+    /// `POST /api/chat/unread` with the stored visitor token (works with the chat closed).
+    pub async fn refresh_unread(&self) {
+        *self.inner.last_refresh.lock().unwrap() = Some(std::time::Instant::now());
+        self.inner.features.refresh_unread().await;
+    }
+
+    fn refresh_unread_soon(&self) {
+        let sdk = self.clone();
+        tauri::async_runtime::spawn(async move { sdk.refresh_unread().await });
+    }
+
+    fn refresh_unread_throttled(&self) {
+        let recent = self.inner.last_refresh.lock().unwrap().map(|t| t.elapsed() < std::time::Duration::from_secs(30)).unwrap_or(false);
+        if !recent {
+            self.refresh_unread_soon();
+        }
+    }
+
+    /// The person is on this screen of your app: asks for an opener (one small request per
+    /// screen and language per launch), shows it after the trigger's delay.
+    pub fn set_screen(&self, screen: &str) {
+        let sdk = self.clone();
+        let screen = screen.to_string();
+        tauri::async_runtime::spawn(async move { sdk.inner.features.set_screen(&screen).await });
+    }
+
+    /// The opener currently showing, if any.
+    pub fn opener(&self) -> Option<Opener> {
+        self.inner.features.current_opener()
+    }
+
+    /// The person closed the opener.
+    pub async fn dismiss_opener(&self) {
+        self.inner.features.dismiss().await;
+    }
+
+    /// The person tapped the opener's bubble (`None`) or a quick reply (`Some(index)`):
+    /// reports `tapped` and opens the chat with the opener already in the thread.
+    pub async fn tap_opener(&self, reply: Option<usize>) -> Result<Option<String>, Error> {
+        let Some(opener) = self.inner.features.tap(reply).await else { return Ok(None) };
+        let Some(options) = self.inner.chat_defaults.lock().unwrap().clone() else { return Ok(None) };
+        let base = Url::parse(options.url.trim()).map_err(|_| Error("The chat URL is not a valid URL.".into()))?;
+        let seeded = openers::seeded_chat_url(&base, &opener, reply);
+        if let Some(label) = self.chat_labels().into_iter().next() {
+            // A chat is already open: send it to the seeded address (the same origin).
+            if let Some(window) = self.app.get_webview_window(&label) {
+                let script = format!("window.location.replace({})", serde_json::Value::String(seeded.to_string()));
+                window.eval(script)?;
+                let _ = window.show();
+                let _ = window.set_focus();
+            }
+            return Ok(Some(label));
+        }
+        let mut options = options;
+        options.url = seeded.to_string();
+        self.open_chat(options).map(Some)
+    }
+
+    /// The person tapped the launcher or the follow-up bubble: show the conversation
+    /// (the chat scrolls to the newest mate message). Opens the chat when it is closed.
+    pub fn open_conversation(&self) -> Result<String, Error> {
+        if let Some(label) = self.chat_labels().into_iter().next() {
+            if let Some(window) = self.app.get_webview_window(&label) {
+                let _ = window.show();
+                let _ = window.unminimize();
+                let _ = window.set_focus();
+                self.post_open(&label);
+            }
+            return Ok(label);
+        }
+        let options = self.inner.chat_defaults.lock().unwrap().clone().ok_or_else(|| Error("Set the chat first: Builder::chat(..) or configure(..).".into()))?;
+        let label = self.open_chat(options)?;
+        if let Some(chat) = self.chat(&label) {
+            chat.pending_open.store(true, Ordering::SeqCst);
+        }
+        Ok(label)
+    }
+
+    /// App -> chat: `window.postMessage({type:"support.chat.v1.open"}, location.origin)`,
+    /// only while the chat document is on an allowed origin.
+    fn post_open(&self, label: &str) {
+        let Some(chat) = self.chat(label) else { return };
+        if !chat.events {
+            return;
+        }
+        let Some(window) = self.app.get_webview_window(label) else { return };
+        let Ok(url) = window.url() else { return };
+        if !origin::origin_of_url(&url).map(|o| chat.allowed.contains(&o)).unwrap_or(false) {
+            return;
+        }
+        let _ = window.eval(format!(r#"window.postMessage({{type:"{}"}}, location.origin)"#, unread::TYPE_OPEN));
+    }
+
+    /// Host sign-out: forget the visitor token, the count and every opener.
+    pub fn reset(&self) {
+        self.inner.features.reset();
+    }
+
+    /// A message from the chat page, already checked for sender and origin.
+    pub(crate) async fn handle_channel(&self, label: &str, message: &str) {
+        let Some(event) = unread::parse_event(message) else { return };
+        if let Some(chat) = self.chat(label) {
+            if chat.pending_open.swap(false, Ordering::SeqCst) {
+                self.post_open(label);
+            }
+        }
+        self.inner.features.handle_event(event).await;
     }
 
     pub(crate) fn chat(&self, label: &str) -> Option<Arc<Chat>> {
@@ -436,9 +719,27 @@ impl<R: Runtime> BusymateAi<R> {
         });
     }
 
+    /// Emit to your own frontend only, never to a chat window.
+    pub(crate) fn emit_local<S: Serialize + Clone>(&self, name: &str, payload: S) {
+        let chats = self.chat_labels();
+        let _ = self.app.emit_filter(name, payload, |target| {
+            let label = match target {
+                EventTarget::AnyLabel { label }
+                | EventTarget::Window { label }
+                | EventTarget::Webview { label }
+                | EventTarget::WebviewWindow { label } => label,
+                EventTarget::Any | EventTarget::App => return true,
+                _ => return false,
+            };
+            !chats.contains(label)
+        });
+    }
+
     /// Open the hosted chat in a new window. Returns the window label.
     pub fn open_chat(&self, options: ChatOptions) -> Result<String, Error> {
         let allowed = validate_options(&options)?;
+        self.adopt(&options);
+        let events = self.inner.callbacks.unread && options.assistant.is_some();
         let url = Url::parse(options.url.trim()).map_err(|_| Error("The chat URL is not a valid URL.".into()))?;
         let n = self.inner.counter.fetch_add(1, Ordering::SeqCst) + 1;
         let label = format!("{LABEL_PREFIX}{n}");
@@ -453,7 +754,7 @@ impl<R: Runtime> BusymateAi<R> {
         };
 
         // The ONLY IPC the remote chat may use: two commands, this window, these exact origins.
-        if bridge.is_some() || options.microphone {
+        if bridge.is_some() || options.microphone || events {
             let mut capability = CapabilityBuilder::new(format!("busymate-ai-chat-{n}")).local(false).window(label.clone());
             for origin in &allowed {
                 capability = capability.remote(format!("{origin}/*"));
@@ -463,6 +764,9 @@ impl<R: Runtime> BusymateAi<R> {
             }
             if options.microphone {
                 capability = capability.permission("busymate-ai:allow-microphone");
+            }
+            if events {
+                capability = capability.permission("busymate-ai:allow-events");
             }
             self.app.add_capability(capability)?;
         }
@@ -474,6 +778,8 @@ impl<R: Runtime> BusymateAi<R> {
             microphone: options.microphone,
             pending_restored: AtomicBool::new(false),
             hello_seen: AtomicBool::new(false),
+            events,
+            pending_open: AtomicBool::new(false),
         });
         let script_config = serde_json::json!({
             "origins": allowed,
@@ -481,6 +787,7 @@ impl<R: Runtime> BusymateAi<R> {
             "microphone": options.microphone,
         });
         let script = CHAT_INIT.replace("__BUSYMATE_CONFIG__", &script_config.to_string());
+        let events_script = EVENTS_INIT.replace("__BUSYMATE_CONFIG__", &serde_json::json!({ "origins": allowed }).to_string());
 
         let nav_allowed = allowed.clone();
         let nav_self = self.clone();
@@ -490,10 +797,12 @@ impl<R: Runtime> BusymateAi<R> {
         let load_self = self.clone();
 
         self.inner.chats.lock().unwrap().insert(label.clone(), chat.clone());
-        let built = WebviewWindowBuilder::new(&self.app, &label, WebviewUrl::External(url))
+        let builder = WebviewWindowBuilder::new(&self.app, &label, WebviewUrl::External(url))
             .title(&options.title)
             .inner_size(options.width, options.height)
-            .initialization_script(script)
+            .initialization_script(script);
+        let builder = if events { builder.initialization_script(events_script) } else { builder };
+        let built = builder
             .on_navigation(move |url| {
                 let ok = url.scheme() == "about"
                     || origin::origin_of_url(url).map(|o| nav_allowed.contains(&o)).unwrap_or(false);
@@ -531,6 +840,8 @@ impl<R: Runtime> BusymateAi<R> {
             WindowEvent::Destroyed => {
                 events_self.inner.chats.lock().unwrap().remove(&events_label);
                 events_self.notify(&events_label, "closed", None);
+                // The chat marked what it showed as seen; ask again so the badge heals.
+                events_self.refresh_unread_soon();
             }
             _ => {}
         });
@@ -558,6 +869,7 @@ impl<R: Runtime> BusymateAi<R> {
 
     /// Tell open chats the signed-in account changed (sign-in, sign-out, switch).
     pub fn account_changed(&self) {
+        self.inner.features.account_changed();
         for label in self.chat_labels() {
             self.emit_event(&label, "state");
         }
@@ -665,6 +977,50 @@ pub fn web_content_process_terminated<R: Runtime>(webview: &Webview<R>) {
         Some(state) if state.chat(webview.label()).is_some() => state.renderer_gone(webview.label()),
         _ => {
             let _ = webview.reload();
+        }
+    }
+}
+
+/// Tells your frontend (and Rust callbacks) about the count and the opener, and keeps
+/// the opener caps in a small file in the app's local data directory.
+struct TauriSink<R: Runtime> {
+    app: AppHandle<R>,
+}
+
+impl<R: Runtime> TauriSink<R> {
+    fn caps_path(&self) -> Option<std::path::PathBuf> {
+        self.app.path().app_local_data_dir().ok().map(|dir| dir.join("busymate-openers.json"))
+    }
+}
+
+impl<R: Runtime> Sink for TauriSink<R> {
+    fn unread(&self, unread: &Unread) {
+        let Some(sdk) = self.app.try_state::<BusymateAi<R>>() else { return };
+        if let Some(f) = &sdk.inner.callbacks.on_unread {
+            f(&self.app, unread);
+        }
+        sdk.emit_local(UNREAD_EVENT, unread.clone());
+    }
+
+    fn opener(&self, opener: Option<&Opener>) {
+        let Some(sdk) = self.app.try_state::<BusymateAi<R>>() else { return };
+        if let Some(f) = &sdk.inner.callbacks.on_opener {
+            f(&self.app, opener);
+        }
+        sdk.emit_local(OPENER_EVENT, opener.cloned());
+    }
+
+    fn load_caps(&self) -> openers::Caps {
+        self.caps_path().and_then(|p| std::fs::read_to_string(p).ok()).and_then(|t| serde_json::from_str(&t).ok()).unwrap_or_default()
+    }
+
+    fn save_caps(&self, caps: &openers::Caps) {
+        let Some(path) = self.caps_path() else { return };
+        if let Some(dir) = path.parent() {
+            let _ = std::fs::create_dir_all(dir);
+        }
+        if let Ok(text) = serde_json::to_string(caps) {
+            let _ = std::fs::write(path, text);
         }
     }
 }

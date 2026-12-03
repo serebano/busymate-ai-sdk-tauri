@@ -1,0 +1,13 @@
+# Automatically generated - DO NOT EDIT!
+
+"$schema" = "../../schemas/schema.json"
+
+[[permission]]
+identifier = "allow-refresh-unread"
+description = "Enables the refresh_unread command without any pre-configured scope."
+commands.allow = ["refresh_unread"]
+
+[[permission]]
+identifier = "deny-refresh-unread"
+description = "Denies the refresh_unread command without any pre-configured scope."
+commands.deny = ["refresh_unread"]
