@@ -17,7 +17,7 @@
     "plugin/src/chat-init.js": "cf367b86aec9fe7976371c5cc86cb2504103ed6455ff58c196cc4aebe2a33614",
     "plugin/src/events-init.js": "d51e500e6d5143226ade88efaf5e821f94f79c21e3f911ab69e75078faadfc79",
     "plugin/src/unread.rs": "22736d9875ace23812359745969be86872e7b1774b224bd79a45ceedbb3b2b62",
-    "plugin/src/openers.rs": "2e1d07124526b737111821b2955dc47ddb6b7088cba6e05f0407aec6f378867b"
+    "plugin/src/openers.rs": "d607f92e0b168c2181820dc2efce0e666bc615dc5e93796ed10fc4ce6014be3d"
   },
   "contractSha256": "c891b8bae48c87d5ae901de16df0594ba3879dd84ecd535e79120761d4220c1d",
   "unreadWire": 1,
