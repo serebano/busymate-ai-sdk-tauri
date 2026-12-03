@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.1.1
+
+Launcher and example fixes (serebano/busymate-ai-src#7676), found in the real-window proof on macOS. The built-in launcher (`guest-js/launcher.js`) styled itself with an inline `<style>` element, which a strict `style-src 'self'` CSP (the Tauri default, and this example's) blocks, so in a packaged app the badge and bubbles drew unstyled at the bottom left. It now uses a constructable stylesheet (not an inline style) and keeps the `<style>` element as the fallback for older webviews. The example's Reset button handler also contained a pasted copy of the launcher/openers setup (a second launcher and a second `configure` on every Reset); it is removed. No change to the identity bridge or microphone adapter (pinned hashes unchanged).
+
 ## 1.1.0
 
 Follow-ups and Openers (serebano/busymate-ai-src#7676). New files `plugin/src/unread.rs`, `openers.rs`, `features.rs`, `http.rs`, `events-init.js` and `plugin/guest-js/launcher.js`; `lib.rs`, `commands.rs`, `build.rs`, the JS bindings and the permission set change. The frozen identity wire v2 (build 2.0.0), `bridge.rs`, `chat-init.js` and the microphone adapter 1.0.0 are byte-for-byte unchanged. Version 1.0.4 stays immutable.

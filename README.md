@@ -1,4 +1,4 @@
-# Busymate AI SDK for Tauri — 1.1.0
+# Busymate AI SDK for Tauri — 1.1.1
 
 Official independent Tauri v2 plugin for Busymate AI hosted chat:
 `tauri-plugin-busymate-ai` (Rust crate) plus `tauri-plugin-busymate-ai-api`
@@ -19,17 +19,17 @@ source or the release files.
 ```toml
 # src-tauri/Cargo.toml
 [dependencies]
-tauri-plugin-busymate-ai = { git = "https://github.com/serebano/busymate-ai-sdk-tauri", tag = "1.1.0" }
+tauri-plugin-busymate-ai = { git = "https://github.com/serebano/busymate-ai-sdk-tauri", tag = "1.1.1" }
 ```
 
-Or download `tauri-plugin-busymate-ai-1.1.0.crate` from the
-[1.1.0 release](https://github.com/serebano/busymate-ai-sdk-tauri/releases/tag/1.1.0),
+Or download `tauri-plugin-busymate-ai-1.1.1.crate` from the
+[1.1.1 release](https://github.com/serebano/busymate-ai-sdk-tauri/releases/tag/1.1.1),
 extract it (`tar xzf …crate`) and depend on it with `path = "…"`.
 
 JavaScript bindings (optional, for opening the chat from your frontend):
 
 ```sh
-npm install ./tauri-plugin-busymate-ai-api-1.1.0.tgz @tauri-apps/api
+npm install ./tauri-plugin-busymate-ai-api-1.1.1.tgz @tauri-apps/api
 ```
 
 ## Integrate
@@ -125,8 +125,8 @@ app). Integration guide: [busymate.ai/docs/guides/tauri-sdk](https://busymate.ai
 `microphone.rs` (microphone adapter 1.0.0, wire 1) ships in this SDK and is attached to every GitHub release, with `SHA256SUMS`:
 
 - Latest release: https://github.com/serebano/busymate-ai-sdk-tauri/releases/latest/download/microphone.rs
-- Pinned, SDK 1.1.0: https://github.com/serebano/busymate-ai-sdk-tauri/releases/download/1.1.0/microphone.rs
-- Checksums: https://github.com/serebano/busymate-ai-sdk-tauri/releases/download/1.1.0/SHA256SUMS (`shasum -a 256 -c SHA256SUMS --ignore-missing`)
+- Pinned, SDK 1.1.1: https://github.com/serebano/busymate-ai-sdk-tauri/releases/download/1.1.1/microphone.rs
+- Checksums: https://github.com/serebano/busymate-ai-sdk-tauri/releases/download/1.1.1/SHA256SUMS (`shasum -a 256 -c SHA256SUMS --ignore-missing`)
 
 The SDK installs the adapter itself; the standalone file is for audit and vendoring.
 
