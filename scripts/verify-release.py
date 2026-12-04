@@ -12,7 +12,7 @@ assert m['microphoneWire'] == 1 and m['microphoneAdapter'] == '1.0.0'
 
 # Every distribution surface states the same versions.
 crate = (root / 'plugin/Cargo.toml').read_text()
-assert re.search(r'^version = "1\.1\.2"$', crate, re.M), 'plugin crate version'
+assert re.search(r'^version = "1\.1\.3"$', crate, re.M), 'plugin crate version'
 assert json.loads((root / 'plugin/guest-js/package.json').read_text())['version'] == '1.1.3'
 assert m['defaultChannel'] == 'desktop_sdk', 'default channel'
 assert "channel=desktop_sdk&" in (root / 'plugin/src/lib.rs').read_text(), 'Rust default chat URL'
