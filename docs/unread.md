@@ -12,9 +12,9 @@ When the assistant follows up while the chat window is closed, your app can show
 
 ## Works with the chat closed
 
-The visitor token is stored in the **OS secret store** (macOS Keychain, Windows Credential Manager with DPAPI, the Linux kernel keyring), service `ai.busymate.sdk.visitor`, account = assistant slug. It is never logged and never sent to a webview or to your frontend. `refresh_unread()` calls `POST <chat origin>/api/chat/unread` (`Content-Type: text/plain`, body `{"a":"<slug>","v":"<token>"}`, header `X-Busymate-SDK: tauri/<version>`, no cookies, no redirects, 8 s timeout). `204` = nothing unread; `200 {"n","t","at"}`; any other status or a network error keeps the last known count. It runs by itself when the plugin starts, when one of your windows gets focus (at most every 30 s) and after a chat window closes.
+The visitor token is stored in the **OS secret store** (macOS Keychain, Windows Credential Manager with DPAPI, the Linux kernel keyring plus an owner-only file), service `ai.busymate.sdk.visitor`, account = assistant slug. It is never logged and never sent to a webview or to your frontend. `refresh_unread()` calls `POST <chat origin>/api/chat/unread` (`Content-Type: text/plain`, body `{"a":"<slug>","v":"<token>"}`, header `X-Busymate-SDK: tauri/<version>`, no cookies, no redirects, 8 s timeout). `204` = nothing unread; `200 {"n","t","at"}`; any other status or a network error keeps the last known count. It runs by itself when the plugin starts, when one of your windows gets focus (at most every 30 s) and after a chat window closes.
 
-On Linux the kernel keyring lasts until reboot; supply `Builder::token_store(...)` to use libsecret or your own vault.
+On Linux the kernel keyring lasts until reboot, so the plugin also keeps the token in `$XDG_DATA_HOME/ai.busymate.sdk.visitor/<assistant>.token` (default `~/.local/share`), mode 0600 in a 0700 folder, and reads it back after a restart; supply `Builder::token_store(...)` to use libsecret or your own vault.
 
 `reset()` (call it on host sign-out) deletes the token, the count and every opener.
 
