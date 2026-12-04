@@ -192,8 +192,9 @@ pub trait TokenStore: Send + Sync {
     fn delete(&self, assistant: &str);
 }
 
-/// OS secret store: Keychain (macOS), Credential Manager (Windows, DPAPI), the
-/// kernel keyring (Linux). The token is never logged.
+/// OS secret store: Keychain (macOS), Credential Manager (Windows, DPAPI). On Linux the kernel
+/// keyring (it lasts until reboot) plus an owner-only file under the user's data directory, so the
+/// token survives a restart and still works without libsecret. The token is never logged.
 pub struct KeyringStore;
 
 impl KeyringStore {
@@ -202,20 +203,73 @@ impl KeyringStore {
     }
 }
 
+/// Linux only: `$XDG_DATA_HOME` or `~/.local/share`, then `ai.busymate.sdk/<slug>.token`, mode 0600.
+/// A slug that is not plain `[A-Za-z0-9._-]` is never turned into a path.
+#[cfg(target_os = "linux")]
+mod file_store {
+    use std::io::Write;
+    use std::os::unix::fs::{OpenOptionsExt, PermissionsExt};
+    use std::path::PathBuf;
+
+    pub(super) fn path(assistant: &str) -> Option<PathBuf> {
+        let ok = !assistant.is_empty()
+            && assistant.len() <= 128
+            && !assistant.starts_with('.')
+            && assistant.bytes().all(|b| b.is_ascii_alphanumeric() || matches!(b, b'.' | b'_' | b'-'));
+        if !ok {
+            return None;
+        }
+        let base = std::env::var_os("XDG_DATA_HOME")
+            .map(PathBuf::from)
+            .filter(|p| p.is_absolute())
+            .or_else(|| std::env::var_os("HOME").map(|h| PathBuf::from(h).join(".local/share")))?;
+        Some(base.join(super::TOKEN_SERVICE).join(format!("{assistant}.token")))
+    }
+
+    pub(super) fn load(assistant: &str) -> Option<String> {
+        std::fs::read_to_string(path(assistant)?).ok().map(|s| s.trim().to_string())
+    }
+
+    pub(super) fn save(assistant: &str, token: &str) {
+        let Some(path) = path(assistant) else { return };
+        let Some(dir) = path.parent() else { return };
+        if std::fs::create_dir_all(dir).is_err() {
+            return;
+        }
+        let _ = std::fs::set_permissions(dir, std::fs::Permissions::from_mode(0o700));
+        if let Ok(mut f) = std::fs::OpenOptions::new().write(true).create(true).truncate(true).mode(0o600).open(&path) {
+            let _ = f.write_all(token.as_bytes());
+        }
+    }
+
+    pub(super) fn delete(assistant: &str) {
+        if let Some(path) = path(assistant) {
+            let _ = std::fs::remove_file(path);
+        }
+    }
+}
+
 impl TokenStore for KeyringStore {
     fn load(&self, assistant: &str) -> Option<String> {
-        let token = Self::entry(assistant)?.get_password().ok()?;
+        let found = Self::entry(assistant).and_then(|e| e.get_password().ok());
+        #[cfg(target_os = "linux")]
+        let found = found.or_else(|| file_store::load(assistant));
+        let token = found?;
         valid_token(&token).then_some(token)
     }
     fn save(&self, assistant: &str, token: &str) {
         if let Some(entry) = Self::entry(assistant) {
             let _ = entry.set_password(token);
         }
+        #[cfg(target_os = "linux")]
+        file_store::save(assistant, token);
     }
     fn delete(&self, assistant: &str) {
         if let Some(entry) = Self::entry(assistant) {
             let _ = entry.delete_credential();
         }
+        #[cfg(target_os = "linux")]
+        file_store::delete(assistant);
     }
 }
 
@@ -349,5 +403,23 @@ mod tests {
         assert_eq!(store.load("acme").as_deref(), Some(TOKEN));
         store.delete("acme");
         assert_eq!(store.load("acme"), None);
+    }
+
+    #[cfg(target_os = "linux")]
+    #[test]
+    fn linux_file_store_round_trip_is_owner_only() {
+        use std::os::unix::fs::PermissionsExt;
+        let dir = std::env::temp_dir().join(format!("bm-token-{}", std::process::id()));
+        // SAFETY of env: only this test sets XDG_DATA_HOME in this crate.
+        std::env::set_var("XDG_DATA_HOME", &dir);
+        file_store::save("demo", TOKEN);
+        assert_eq!(file_store::load("demo").as_deref(), Some(TOKEN));
+        let mode = std::fs::metadata(file_store::path("demo").unwrap()).unwrap().permissions().mode() & 0o777;
+        assert_eq!(mode, 0o600);
+        file_store::delete("demo");
+        assert!(file_store::load("demo").is_none());
+        assert!(file_store::path("../evil").is_none());
+        assert!(file_store::path(".hidden").is_none());
+        let _ = std::fs::remove_dir_all(&dir);
     }
 }

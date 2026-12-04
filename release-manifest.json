@@ -1,6 +1,6 @@
 {
   "sdk": "Busymate AI tauri",
-  "version": "1.1.2",
+  "version": "1.1.3",
   "identityWire": {
     "v2": 2,
     "v2Build": "2.0.0"

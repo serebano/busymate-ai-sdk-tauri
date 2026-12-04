@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.1.3
+
+- **Linux keeps the visitor token across restarts** (serebano/busymate-ai-src#7676). The kernel keyring does not survive a reboot, so on Linux the unread badge and the opener's visitor identity were lost after a restart. The default token store now also writes the token to `$XDG_DATA_HOME/ai.busymate.sdk.visitor/<assistant>.token` (default `~/.local/share`), mode 0600 in a 0700 folder, and reads it back when the keyring is empty; sign-out deletes both. macOS and Windows are unchanged. `plugin/src/unread.rs` only; no wire, identity bridge or microphone change.
+
 ## 1.1.2
 
 - **Bubbles read on any window background** (serebano/busymate-ai-src#7676). The built-in launcher's follow-up bubble, opener bubbles, quick replies and button wear one elevation: a hairline edge, a tight contact shadow and a soft ambient one (`0 1px 2px, 0 6px 20px` at 13% black, the website widget's values). The quick replies had no shadow. In dark mode the edge turns light and the shadows deepen. `plugin/guest-js/launcher.js` only; no layout change, no asset, no request, no Rust or wire change.
