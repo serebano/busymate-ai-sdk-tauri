@@ -118,3 +118,80 @@ pub(crate) async fn microphone<R: Runtime>(webview: Webview<R>, request: String)
         }
     }
 }
+
+/// Follow-ups channel: one JSON string from the chat page (`window.BusymateEvents`).
+/// Refused from any webview that is not a registered chat on an allowed origin.
+#[tauri::command]
+pub(crate) async fn events<R: Runtime>(webview: Webview<R>, message: String) -> Result<(), String> {
+    let sdk = webview.busymate_ai().clone();
+    let label = webview.label().to_string();
+    let chat = sdk.chat(&label).ok_or("not a Busymate chat window")?;
+    if !chat.events {
+        return Err("the follow-ups channel is not installed".into());
+    }
+    let origin = document_origin(&webview);
+    if !origin.as_ref().map(|o| chat.allowed.contains(o)).unwrap_or(false) {
+        sdk.notify(&label, "events-refused", origin);
+        return Err("origin not allowed".into());
+    }
+    sdk.handle_channel(&label, &message).await;
+    Ok(())
+}
+
+/// The unread follow-ups waiting in the chat.
+#[tauri::command]
+pub(crate) async fn unread<R: Runtime>(app: AppHandle<R>) -> Result<crate::Unread, String> {
+    Ok(app.busymate_ai().unread())
+}
+
+/// Ask the server for the count now (also runs by itself on start, on focus and after the chat closes).
+#[tauri::command]
+pub(crate) async fn refresh_unread<R: Runtime>(app: AppHandle<R>) -> Result<crate::Unread, String> {
+    let sdk = app.busymate_ai().clone();
+    sdk.refresh_unread().await;
+    Ok(sdk.unread())
+}
+
+/// Show the conversation (opens the chat when it is closed). Resolves to the window label.
+#[tauri::command]
+pub(crate) async fn open_conversation<R: Runtime>(app: AppHandle<R>) -> Result<String, String> {
+    app.busymate_ai().open_conversation().map_err(|e| e.to_string())
+}
+
+/// Set the chat the badge and the openers belong to, without opening it.
+#[tauri::command]
+pub(crate) async fn configure<R: Runtime>(app: AppHandle<R>, options: ChatOptions) -> Result<(), String> {
+    app.busymate_ai().configure(options).map_err(|e| e.to_string())
+}
+
+/// The person is on this screen of the app.
+#[tauri::command]
+pub(crate) async fn set_screen<R: Runtime>(app: AppHandle<R>, screen: String) -> Result<(), String> {
+    app.busymate_ai().set_screen(&screen);
+    Ok(())
+}
+
+/// The opener showing right now, or null.
+#[tauri::command]
+pub(crate) async fn opener<R: Runtime>(app: AppHandle<R>) -> Result<Option<crate::Opener>, String> {
+    Ok(app.busymate_ai().opener())
+}
+
+/// Tap on the bubble (no index) or a quick reply: opens the chat with the opener in the thread.
+#[tauri::command]
+pub(crate) async fn tap_opener<R: Runtime>(app: AppHandle<R>, reply: Option<usize>) -> Result<Option<String>, String> {
+    app.busymate_ai().tap_opener(reply).await.map_err(|e| e.to_string())
+}
+
+#[tauri::command]
+pub(crate) async fn dismiss_opener<R: Runtime>(app: AppHandle<R>) -> Result<(), String> {
+    app.busymate_ai().dismiss_opener().await;
+    Ok(())
+}
+
+/// Host sign-out: forget the visitor token, the count and every opener.
+#[tauri::command]
+pub(crate) async fn reset<R: Runtime>(app: AppHandle<R>) -> Result<(), String> {
+    app.busymate_ai().reset();
+    Ok(())
+}
