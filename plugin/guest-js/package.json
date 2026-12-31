@@ -15,8 +15,10 @@
     "index.js",
     "launcher.js",
     "index.d.ts",
-    "README.md"
+    "README.md",
+    "LICENSE"
   ],
+  "license": "MIT",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/serebano/busymate-ai-sdk-tauri.git",
