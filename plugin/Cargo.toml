@@ -6,6 +6,7 @@ rust-version = "1.77.2"
 description = "Official versioned Busymate AI SDK for Tauri: identity, WebView and microphone integration"
 repository = "https://github.com/serebano/busymate-ai-sdk-tauri"
 readme = "README.md"
+license = "MIT"
 keywords = ["tauri", "tauri-plugin", "busymate", "chat"]
 links = "tauri-plugin-busymate-ai"
 # Distributed as tagged source and a release .crate file; nothing is published to crates.io.
@@ -15,6 +16,7 @@ include = [
   "permissions/**",
   "build.rs",
   "README.md",
+  "LICENSE",
 ]
 
 [dependencies]
